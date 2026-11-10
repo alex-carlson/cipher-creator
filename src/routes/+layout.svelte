@@ -1,6 +1,7 @@
 <script lang="ts">
 	import favicon from "$lib/assets/favicon.svg";
 	import "../app.scss";
+	import "../answerer.scss";
 	import Header from "../components/Header.svelte";
 	import Footer from "../components/Footer.svelte";
 

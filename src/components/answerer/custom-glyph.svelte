@@ -154,9 +154,9 @@
 	});
 </script>
 
-<section class="tool-panel">
+<section class="answerer-panel">
 	<h2>Custom Glyph Solver</h2>
-	<p>Decode the message by entering a guess under each glyph.</p>
+	<p class="answerer-description">Decode the message by entering a guess under each glyph.</p>
 
 	<div class="sentence-toolbar">
 		<span>Glyph size</span>
@@ -186,7 +186,7 @@
 
 	<div
 		class:solved={allSolved}
-		class="sentence"
+		class="sentence answerer-card"
 		style={`--glyph-scale: ${glyphScale}`}
 	>
 		{#each sentenceTokens as token (token.id)}

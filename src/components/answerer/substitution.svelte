@@ -73,20 +73,19 @@
 	});
 </script>
 
-<section class="tool-panel">
+<section class="answerer-panel">
 	<h2>Substitution Solver</h2>
 
-	<div class="cipher-flow">
-		<div class="message-card encoded-card">
-			<span class="step-label">ENCODED MESSAGE</span>
-			<p class="cipher-text">{cipherText}</p>
+	<div class="answerer-flow">
+		<div class="answerer-card">
+			<span class="answerer-label">ENCODED MESSAGE</span>
+			<p class="answerer-output answerer-encoded">{cipherText}</p>
 		</div>
 
-		<div class="flow-arrow" aria-hidden="true">↓</div>
-
-		<div class="key-card">
-			<label for="substitution-key">ENTER YOUR KEY</label>
+		<div class="answerer-card">
+			<label class="answerer-label" for="substitution-key">ENTER YOUR KEY</label>
 			<input
+				class="answerer-input"
 				id="substitution-key"
 				bind:value={userKey}
 				type="text"
@@ -97,141 +96,18 @@
 
 			{#if userKey.length > 0}
 				{#if isCorrect}
-					<p class="feedback correct">✓ Correct key!</p>
+					<p class="answerer-feedback answerer-correct">✓ Correct key!</p>
 				{:else if isDecodedCorrectly}
-					<p class="feedback correct">✓ Close enough!</p>
+					<p class="answerer-feedback answerer-correct">✓ Close enough!</p>
 				{/if}
 			{/if}
 		</div>
 
-		<div class="flow-arrow" aria-hidden="true">↓</div>
-
-		<div class="message-card decoded-card">
-			<span class="step-label">DECODED MESSAGE</span>
-			<p class="decoded-text">
+		<div class="answerer-card">
+			<span class="answerer-label">DECODED MESSAGE</span>
+			<p class="answerer-output answerer-decoded">
 				{decodeText || "Your decoded message will appear here."}
 			</p>
 		</div>
 	</div>
 </section>
-
-<style>
-	.tool-panel {
-		width: 100%;
-		max-width: 760px;
-		margin: 0 auto;
-		padding: 1.5rem;
-		box-sizing: border-box;
-	}
-
-	.tool-panel h2 {
-		margin: 0 0 1.5rem;
-		font-size: 1.6rem;
-		text-align: center;
-	}
-
-	.cipher-flow {
-		display: flex;
-		flex-direction: column;
-		gap: 0.75rem;
-	}
-
-	.message-card,
-	.key-card {
-		padding: 1.25rem;
-		box-sizing: border-box;
-		background-color: #212425;
-		color: #ffffff;
-		border-radius: 15px;
-	}
-
-	.step-label,
-	.key-card label {
-		display: block;
-		margin-bottom: 0.75rem;
-		font-size: 0.8rem;
-		font-weight: 800;
-		letter-spacing: 0.07em;
-	}
-
-	.cipher-text,
-	.decoded-text {
-		margin: 0;
-		font-size: 1.15rem;
-		line-height: 1.8;
-		overflow-wrap: anywhere;
-		white-space: pre-wrap;
-	}
-
-	.cipher-text {
-		font-family: monospace;
-		font-weight: 600;
-		letter-spacing: 0.04em;
-	}
-
-	.decoded-text {
-		font-weight: 600;
-		color: #065f46;
-	}
-
-	.key-card input {
-		display: block;
-		width: 100%;
-		padding: 0.85rem 1rem;
-		border: 2px solid #93c5fd;
-		border-radius: 8px;
-		background: #ffffff;
-		color: #111827;
-		font: inherit;
-		font-size: 1.05rem;
-		box-sizing: border-box;
-	}
-
-	.key-card input:focus {
-		outline: 3px solid #bfdbfe;
-		border-color: #2563eb;
-	}
-
-	.flow-arrow {
-		display: flex;
-		justify-content: center;
-		align-items: center;
-		color: #6b7280;
-		font-size: 1.75rem;
-		font-weight: 800;
-		line-height: 1;
-	}
-
-	.feedback {
-		margin: 0.75rem 0 0;
-		padding: 0.65rem 0.8rem;
-		border-radius: 6px;
-		font-weight: 700;
-	}
-
-	.feedback.correct {
-		background: #d1fae5;
-		color: #065f46;
-	}
-
-	.feedback.hint {
-		background: #fef3c7;
-		color: #92400e;
-	}
-
-	@media (max-width: 480px) {
-		.tool-panel {
-			padding: 1rem;
-		}
-
-		.message-card,
-		.key-card {
-			padding: 1rem;
-		}
-
-		.cipher-text,
-		.decoded-text {
-			font-size: 1rem;
-		}
-	}
-</style>

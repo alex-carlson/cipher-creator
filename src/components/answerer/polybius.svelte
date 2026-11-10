@@ -98,52 +98,28 @@
     });
 </script>
 
-<section class="tool-panel">
+<section class="answerer-panel">
     <h2>Polybius Square Solver</h2>
 
     <div class="layout-wrapper">
         <!-- Main Conversion Workspace Loop -->
-        <div class="cipher-flow">
-            <div class="message-card encoded-card">
-                <span class="step-label">ENCODED MESSAGE (COORDINATES)</span>
-                <p class="cipher-text">{cipherText}</p>
+        <div class="answerer-flow">
+            <div class="answerer-card">
+                <span class="answerer-label">ENCODED MESSAGE (COORDINATES)</span>
+                <p class="answerer-output answerer-encoded answerer-encoded--coordinates">{cipherText}</p>
             </div>
 
-            <div class="flow-arrow" aria-hidden="true">↓</div>
-
-            <div class="key-card">
-                <label for="polybius-key">ENTER THE GRID KEYWORD</label>
-                <input
-                    id="polybius-key"
-                    bind:value={userKey}
-                    type="text"
-                    placeholder="Guess the secret keyword..."
-                    autocomplete="off"
-                    spellcheck="false"
-                />
-
-                {#if userKey.length > 0}
-                    {#if isCorrect}
-                        <p class="feedback correct">✓ Perfect match! Excellent cryptographic analysis!</p>
-                    {:else if isDecodedCorrectly}
-                        <p class="feedback correct">✓ Decoded correctly! (Keys share matching visual layouts).</p>
-                    {/if}
-                {/if}
-            </div>
-
-            <div class="flow-arrow" aria-hidden="true">↓</div>
-
-            <div class="message-card decoded-card">
-                <span class="step-label">DECODED MESSAGE OUTPUT</span>
-                <p class="decoded-text" class:success-text={isDecodedCorrectly}>
+            <div class="answerer-card">
+                <span class="answerer-label">DECODED MESSAGE OUTPUT</span>
+                <p class="answerer-output answerer-decoded">
                     {decodeText || "The plaintext message transforms here..."}
                 </p>
             </div>
         </div>
 
         <!-- Interactive Structural 5x5 Matrix Block Blueprint -->
-        <div class="grid-panel">
-            <span class="step-label">ACTIVE 5x5 DECRYPTION BLUEPRINT</span>
+        <div class="answerer-card">
+            <span class="answerer-label">ACTIVE 5x5 DECRYPTION BLUEPRINT</span>
             <div class="polybius-grid-wrapper">
                 <div class="grid-label index-corner"></div>
                 {#each [1, 2, 3, 4, 5] as colNum}
@@ -166,31 +142,35 @@
                     {/each}
                 {/each}
             </div>
+            <div class="keyword-form">
+                <label class="answerer-label" for="polybius-key">ENTER THE GRID KEYWORD</label>
+                <input
+                    class="answerer-input"
+                    id="polybius-key"
+                    bind:value={userKey}
+                    type="text"
+                    placeholder="Guess the secret keyword..."
+                    autocomplete="off"
+                    spellcheck="false"
+                />
+
+                {#if userKey.length > 0}
+                    {#if isCorrect}
+                        <p class="answerer-feedback answerer-correct">✓ Perfect match! Excellent cryptographic analysis!</p>
+                    {:else if isDecodedCorrectly}
+                        <p class="answerer-feedback answerer-correct">✓ Decoded correctly! (Keys share matching visual layouts).</p>
+                    {/if}
+                {/if}
+            </div>
         </div>
     </div>
 </section>
 
 <style>
-    .tool-panel {
-        width: 100%;
-        max-width: 960px;
-        margin: 0 auto;
-        padding: 1.5rem;
-        box-sizing: border-box;
-        font-family: system-ui, -apple-system, sans-serif;
-    }
-
-    .tool-panel h2 {
-        margin: 0 0 1.5rem;
-        font-size: 1.6rem;
-        text-align: center;
-        color: #ffffff;
-    }
-
     .layout-wrapper {
         display: grid;
         grid-template-columns: 1fr;
-        gap: 1.5rem;
+        gap: 0.75rem;
     }
 
     @media (min-width: 768px) {
@@ -199,95 +179,14 @@
         }
     }
 
-    .cipher-flow {
-        display: flex;
-        flex-direction: column;
-        gap: 0.75rem;
+    .keyword-form {
+        width: min(100%, 32rem);
+        margin-inline: auto;
+        margin-top: 1rem;
     }
 
-    .message-card,
-    .key-card,
-    .grid-panel {
-        padding: 1.25rem;
-        box-sizing: border-box;
-        background-color: #212425;
-        color: #ffffff;
-        border-radius: 15px;
-    }
-
-    .step-label,
-    .key-card label {
-        display: block;
-        margin-bottom: 0.75rem;
-        font-size: 0.8rem;
-        font-weight: 800;
-        letter-spacing: 0.07em;
-        color: #94a3b8;
-    }
-
-    .cipher-text,
-    .decoded-text {
-        margin: 0;
-        font-size: 1.15rem;
-        line-height: 1.8;
-        overflow-wrap: anywhere;
-        white-space: pre-wrap;
-    }
-
-    .cipher-text {
-        font-family: monospace;
-        font-weight: 600;
-        letter-spacing: 0.08em;
-        color: #38bdf8;
-    }
-
-    .decoded-text {
-        font-weight: 600;
-        color: #94a3b8;
-    }
-
-    .success-text {
-        color: #34d399 !important;
-    }
-
-    .key-card input {
-        display: block;
-        width: 100%;
-        padding: 0.85rem 1rem;
-        border: 2px solid #38bdf8;
-        border-radius: 8px;
-        background: #ffffff;
-        color: #111827;
-        font: inherit;
-        font-size: 1.05rem;
-        box-sizing: border-box;
-    }
-
-    .key-card input:focus {
-        outline: 3px solid rgba(56, 189, 248, 0.3);
-        border-color: #0284c7;
-    }
-
-    .flow-arrow {
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        color: #6b7280;
-        font-size: 1.75rem;
-        font-weight: 800;
-        line-height: 1;
-    }
-
-    .feedback {
-        margin: 0.75rem 0 0;
-        padding: 0.65rem 0.8rem;
-        border-radius: 6px;
-        font-weight: 700;
-    }
-
-    .feedback.correct {
-        background: #065f46;
-        color: #34d399;
+    .keyword-form .answerer-input {
+        margin-top: 0;
     }
 
     /* Matrix Grid Framework Styles */
@@ -342,20 +241,4 @@
         font-weight: 400;
     }
 
-    @media (max-width: 480px) {
-        .tool-panel {
-            padding: 1rem;
-        }
-
-        .message-card,
-        .key-card,
-        .grid-panel {
-            padding: 1rem;
-        }
-
-        .cipher-text,
-        .decoded-text {
-            font-size: 1rem;
-        }
-    }
 </style>
