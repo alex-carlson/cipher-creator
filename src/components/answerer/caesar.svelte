@@ -66,9 +66,9 @@
             {/if}
         </div>
 
-        <div class="answerer-card">
-            <span class="answerer-label">DECODED MESSAGE</span>
-            <p class="answerer-output answerer-decoded">{decodedText || "Your decoded message will appear here."}</p>
+        <div class="card">
+            <span class="step-label">DECODED MESSAGE</span>
+            <p class="decoded-text">{feedback ? decodedText : "Your decoded message will appear here."}</p>
         </div>
     </div>
 </section>
