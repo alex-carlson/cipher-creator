@@ -81,6 +81,9 @@ export const downloadCustomGlyphFont = async (
 	glyphs: readonly CustomGlyphFontGlyph[],
 ) => {
 	const seenUnicodes = new Set([32]);
+	const unicodeGlyphs = new Map([[32, 1]]);
+	const ligatures: Array<{ sequence: number[]; glyphIndex: number }> = [];
+	const seenLigatures = new Set<string>();
 	const fontGlyphs = [
 		new FontGlyph({
 			name: ".notdef",
@@ -98,14 +101,30 @@ export const downloadCustomGlyphFont = async (
 	for (const glyph of glyphs) {
 		const char = glyph.char.trim();
 		const characters = [...char];
-		if (characters.length !== 1) {
-			throw new Error(
-				`"${char}" must be a single character to export as a font glyph.`,
+		if (characters.length === 0) continue;
+
+		if (characters.length > 1) {
+			const sequence = [...char.toUpperCase()].map((character) =>
+				character.codePointAt(0)!,
 			);
+			const key = sequence.join(",");
+			if (seenLigatures.has(key)) continue;
+
+			seenLigatures.add(key);
+			const glyphIndex = fontGlyphs.length;
+			fontGlyphs.push(
+				new FontGlyph({
+					name: `ligature-${glyphIndex}`,
+					advanceWidth: 1000,
+					path: await createFontPath({ ...glyph, char }),
+				}),
+			);
+			ligatures.push({ sequence, glyphIndex });
+			continue;
 		}
 
-		const unicodeCandidates = [char.codePointAt(0)];
-		const uppercase = char.toUpperCase();
+		const unicodeCandidates = [characters[0].codePointAt(0)];
+		const uppercase = characters[0].toUpperCase();
 		if ([...uppercase].length === 1) {
 			unicodeCandidates.push(uppercase.codePointAt(0));
 		}
@@ -118,6 +137,7 @@ export const downloadCustomGlyphFont = async (
 		if (unicodes.length === 0) continue;
 		unicodes.forEach((codepoint) => seenUnicodes.add(codepoint));
 
+		const glyphIndex = fontGlyphs.length;
 		fontGlyphs.push(
 			new FontGlyph({
 				name: `glyph-${unicodes[0]}`,
@@ -126,10 +146,28 @@ export const downloadCustomGlyphFont = async (
 				path: await createFontPath({ ...glyph, char }),
 			}),
 		);
+		unicodes.forEach((codepoint) => unicodeGlyphs.set(codepoint, glyphIndex));
 	}
 
 	if (fontGlyphs.length === 2) {
 		throw new Error("Add at least one custom glyph before downloading.");
+	}
+
+	for (const { sequence } of ligatures) {
+		for (const codepoint of sequence) {
+			if (unicodeGlyphs.has(codepoint)) continue;
+
+			const componentIndex = fontGlyphs.length;
+			fontGlyphs.push(
+				new FontGlyph({
+					name: `component-${codepoint}`,
+					unicode: codepoint,
+					advanceWidth: 1000,
+					path: new Path(),
+				}),
+			);
+			unicodeGlyphs.set(codepoint, componentIndex);
+		}
 	}
 
 	const font = new Font({
@@ -140,6 +178,25 @@ export const downloadCustomGlyphFont = async (
 		descender: 0,
 		glyphs: fontGlyphs,
 	});
+
+	for (const { sequence, glyphIndex } of ligatures) {
+		const components = sequence.map((codepoint) => unicodeGlyphs.get(codepoint)!);
+		const substitution = font.substitution as unknown as {
+			addLigature(
+				feature: string,
+				ligature: { sub: number[]; by: number },
+				script?: string,
+				language?: string,
+			): void;
+		};
+		substitution.addLigature(
+			"liga",
+			{ sub: components, by: glyphIndex },
+			"DFLT",
+			"dflt",
+		);
+	}
+
 	const fontUrl = URL.createObjectURL(
 		new Blob([font.toArrayBuffer()], { type: "font/ttf" }),
 	);

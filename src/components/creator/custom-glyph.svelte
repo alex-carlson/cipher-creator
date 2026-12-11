@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { createEventDispatcher, onMount, tick, untrack } from "svelte";
-	import { Brush, ChevronLeft, ChevronRight, Circle, Download, Eraser, GalleryHorizontal, Grid3X3, LayoutGrid, Maximize2, PaintBucket, RotateCcw, Slash } from "lucide-svelte";
+	import { Brush, ChevronLeft, ChevronRight, Circle, Download, Eraser, GalleryHorizontal, Grid3X3, LayoutGrid, Maximize2, PaintBucket, RotateCcw, Slash, X } from "lucide-svelte";
 	import { syncMessageGlyphs } from "$lib/message-glyphs";
 	import { downloadCustomGlyphFont } from "$lib/custom-glyph-font";
 	import { floodFill } from "$lib/flood-fill";
@@ -9,6 +9,11 @@
 		id: number;
 		char: string;
 		dataUrl: string;
+	};
+
+	type ConfiguredGlyph = {
+		glyph: Glyph;
+		symbol: string;
 	};
 
 	type CustomGlyphConfig = {
@@ -244,7 +249,13 @@
 	};
 
 	const removeGlyph = (id: number) => {
+		const removedIndex = glyphs.findIndex((glyph) => glyph.id === id);
 		glyphs = glyphs.filter((glyph) => glyph.id !== id);
+		if (activeGlyphId === id) {
+			activeGlyphId =
+				glyphs[Math.min(removedIndex, glyphs.length - 1)]?.id ?? null;
+		}
+		brushCursor = null;
 
 		renderEncodedCanvas();
 
@@ -284,20 +295,59 @@
 		renderEncodedCanvas();
 	};
 
-	const encodeMessage = (value: string) => {
-		const chars = [...value];
-		const configuredGlyphs = glyphs
-			.map((glyph) => ({ glyph, symbol: glyph.char.trim() }))
-			.filter(({ symbol }) => symbol.length > 0);
-		const singleCharacterGlyphs = configuredGlyphs.filter(
-			({ symbol }) => [...symbol].length === 1,
+	const updateGlyphChar = (id: number, char: string) => {
+		glyphs = glyphs.map((glyph) =>
+			glyph.id === id ? { ...glyph, char } : glyph,
 		);
-		const multiCharacterGlyphs = configuredGlyphs
-			.filter(({ symbol }) => [...symbol].length > 1)
+		dispatch("cipherChange", {
+			message,
+			glyphs: [...glyphs],
+		});
+		renderEncodedCanvas();
+	};
+
+	const getConfiguredGlyphs = (): ConfiguredGlyph[] =>
+		glyphs
+			.map((glyph) => ({ glyph, symbol: glyph.char.trim() }))
+			.filter(({ symbol }) => [...symbol].length > 0)
 			.sort(
 				(left, right) =>
 					[...right.symbol].length - [...left.symbol].length,
 			);
+
+	const findGlyphMatch = (
+		chars: string[],
+		index: number,
+		configuredGlyphs: ConfiguredGlyph[],
+	) =>
+		configuredGlyphs.find(({ symbol }) =>
+			chars
+				.slice(index, index + [...symbol].length)
+				.join("")
+				.toUpperCase() === symbol.toUpperCase(),
+		);
+
+	const getUsedGlyphIds = (value: string) => {
+		const chars = [...value];
+		const configuredGlyphs = getConfiguredGlyphs();
+		const usedGlyphIds = new Set<number>();
+
+		for (let index = 0; index < chars.length; ) {
+			const match = findGlyphMatch(chars, index, configuredGlyphs);
+			if (match) {
+				usedGlyphIds.add(match.glyph.id);
+				index += [...match.symbol].length;
+			} else {
+				index++;
+			}
+		}
+
+		return usedGlyphIds;
+	};
+
+	const encodeMessage = (value: string) => {
+		const chars = [...value];
+		const configuredGlyphs = getConfiguredGlyphs();
 		const encoded: Array<{
 			glyph?: Glyph;
 			symbol: string;
@@ -306,47 +356,17 @@
 		}> = [];
 
 		for (let index = 0; index < chars.length; ) {
-			const singleMatch = singleCharacterGlyphs.find(
-				({ symbol }) =>
-					chars[index].toUpperCase() === symbol.toUpperCase(),
-			);
+			const match = findGlyphMatch(chars, index, configuredGlyphs);
 
-			if (singleMatch) {
+			if (match) {
+				const length = [...match.symbol].length;
 				encoded.push({
-					glyph: singleMatch.glyph,
-					symbol: singleMatch.symbol,
+					glyph: match.glyph,
+					symbol: match.symbol,
 					start: index,
-					end: index + 1,
+					end: index + length,
 				});
-				index += 1;
-				continue;
-			}
-
-			const multiMatch = multiCharacterGlyphs.find(({ symbol }) => {
-				const symbolLength = [...symbol].length;
-				return (
-					index + 1 >= symbolLength &&
-					chars
-						.slice(index + 1 - symbolLength, index + 1)
-						.join("")
-						.toUpperCase() === symbol.toUpperCase()
-				);
-			});
-			if (multiMatch) {
-				const start = index + 1 - [...multiMatch.symbol].length;
-				while (
-					encoded.length &&
-					encoded[encoded.length - 1].end > start
-				) {
-					encoded.pop();
-				}
-				encoded.push({
-					glyph: multiMatch.glyph,
-					symbol: multiMatch.symbol,
-					start,
-					end: index + 1,
-				});
-				index += 1;
+				index += length;
 				continue;
 			}
 
@@ -368,6 +388,10 @@
 
 		return encoded;
 	};
+
+	const usedGlyphIds = $derived.by(
+		() => getUsedGlyphIds(message.toUpperCase()),
+	);
 
 	const renderEncodedCanvas = () => {
 		if (!encodedCanvas) return;
@@ -883,14 +907,20 @@
 		>
 			{#each glyphs as glyph (glyph.id)}
 				<div class="glyph-card" hidden={viewMode === "gallery" && glyph.id !== glyphs[activeGlyphIndex]?.id}>
-					<span class="glyph-char">
-						{glyph.char}
+					<label class="glyph-char">
+						Characters represented
+						<input
+							type="text"
+							value={glyph.char}
+							aria-label={`Characters represented by glyph ${glyph.id}`}
+							oninput={(event) => updateGlyphChar(glyph.id, event.currentTarget.value)}
+						/>
 						{#if viewMode === "gallery" && glyph.id === glyphs[activeGlyphIndex]?.id}
 							<span class="gallery-counter" aria-live="polite">
 								({activeGlyphIndex + 1} / {glyphs.length})
 							</span>
 						{/if}
-					</span>
+					</label>
 
 					<canvas
 						data-glyph-id={glyph.id}
@@ -943,13 +973,17 @@
 								Grid
 							</label>
 						{/if}
-						<!-- <button
-						type="button"
-						onclick={() => removeGlyph(glyph.id)}
-						aria-label={`Remove glyph ${glyph.id}`}
-					>
-						<Trash2 size={14} />
-					</button> -->
+						<button
+							type="button"
+							onclick={() => removeGlyph(glyph.id)}
+							disabled={usedGlyphIds.has(glyph.id)}
+							title={usedGlyphIds.has(glyph.id)
+								? "This glyph is used in the message."
+								: "Remove unused glyph"}
+							aria-label={`Remove glyph ${glyph.char}`}
+						>
+							<X size={14} aria-hidden="true" />
+						</button>
 					</div>
 				</div>
 			{/each}
@@ -1239,8 +1273,10 @@
 	}
 
 	.view-controls button:disabled,
+	.glyph-actions button:disabled,
 	.gallery-arrow:disabled {
 		opacity: 0.5;
+		cursor: not-allowed;
 		cursor: not-allowed;
 	}
 
@@ -1308,9 +1344,26 @@
 	}
 
 	.glyph-char {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: center;
+		gap: 0.35rem;
 		font-weight: 700;
 		font-size: 1.125rem;
 		line-height: 1.2;
+	}
+
+	.glyph-char input {
+		width: min(100%, 12rem);
+		min-width: 0;
+		padding: 0.35rem 0.5rem;
+		border: 1px solid var(--glyph-border);
+		border-radius: 0.375rem;
+		background: var(--glyph-surface);
+		color: var(--glyph-text);
+		font: inherit;
+		text-align: center;
 	}
 
 	.gallery-counter {
